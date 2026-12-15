@@ -1,62 +1,63 @@
 # WLAN-Pause
 
-Android-App mit einer **Kachel für die Schnelleinstellungen**: Ein Tipp
-schaltet das WLAN für **5 Minuten** aus, danach geht es automatisch wieder
-an und das Handy verbindet sich von selbst mit dem gespeicherten Netz.
-Erneutes Tippen während der Pause bricht sie ab und schaltet WLAN sofort
-wieder ein.
+Kachel für die Schnelleinstellungen, die das WLAN für **5 Minuten**
+ausschaltet und danach wieder einschaltet.
 
-Gerüst aus der `android-vorlage` im Monorepo „Claude Code Projekte“.
-Nur für den Eigengebrauch (kein Play Store, Installation per APK).
+Das Schalten selbst übernimmt eine **Samsung-Routine** („Modi und
+Routinen“). Normale Apps dürfen WLAN seit Android 10 nicht mehr
+schalten. Die App ist nur der Auslöser: Ein Tipp auf die Kachel öffnet
+sie kurz, die Routine springt an („Wenn App geöffnet wird“), die App
+meldet „WLAN aus – in 5 Minuten wieder an“ und schließt sich wieder.
 
-## Installation per Obtainium
+Nur für den Eigengebrauch (Samsung Galaxy S26 Ultra, kein Play Store).
 
-Das Repo ist öffentlich, Obtainium braucht also kein Token. In Obtainium
-die App mit der Repo-URL `https://github.com/Blaintino/wlan-pause` hinzufügen.
-Ein Filter ist nicht nötig, denn das Repo enthält nur diese App
-(Releases `v<Nummer>`).
+## Einrichtung
 
-## Bedienung
+1. **App installieren** per Obtainium: Repo-URL
+   `https://github.com/Blaintino/wlan-pause`, kein Token und kein Filter
+   nötig (öffentliches Repo, Releases `v<Nummer>`).
+2. **Routine anlegen**: Einstellungen → Modi und Routinen → Routinen → +
+   - **Wenn:** „App geöffnet“ → *WLAN-Pause*
+   - **Dann:** WLAN → Aus, dann Warten → 5 Minuten, dann WLAN → An
+   - Beim Speichern bzw. in den Routinen-Optionen das automatische
+     **Zurücksetzen beim Beenden ausschalten**. Sonst schaltet Samsung
+     WLAN sofort wieder ein, sobald sich die App schließt.
+3. **App einmal öffnen** (Symbol „WLAN-Pause“). Sie bietet dann an, die
+   Kachel in die Schnelleinstellungen zu legen. Alternativ:
+   Schnelleinstellungen → Bearbeiten → Kachel „WLAN-Pause“ hinzufügen.
 
-1. App einmal öffnen → Benachrichtigungen erlauben (für den Countdown).
-2. „Kachel zu den Schnelleinstellungen“ tippen → Android fragt, ob die
-   Kachel hinzugefügt werden soll. (Alternativ: Schnelleinstellungen →
-   Bearbeiten → Kachel „WLAN-Pause“ hineinziehen.)
-3. Kachel tippen: WLAN aus, Kachel leuchtet und zeigt „an um HH:MM“.
-   Eine Benachrichtigung zählt herunter und hat einen „Jetzt wieder an“-Knopf.
+Danach genügt ein Tipp auf die Kachel. Meldet die App „WLAN ist noch an“,
+hat die Routine nicht ausgelöst: Routine und Bedingung prüfen.
 
-## Warum `targetSdk = 28`?
-
-Seit Android 10 ignoriert `WifiManager.setWifiEnabled()` Apps, die für
-Android 10 oder neuer gebaut sind (`targetSdk` ≥ 29) – normale Apps
-dürfen WLAN dann nicht mehr schalten, nur noch das Einstellungs-Panel
-öffnen. Für Apps mit `targetSdk` 28 funktioniert es weiterhin. Kompiliert
-wird trotzdem gegen API 37, `minSdk` ist 33 (nur fürs eigene S26 Ultra).
-
-Getestet am 2026-12-15 im Emulator mit Android 17 (API 37): Kachel →
-WLAN aus, nach exakt 5 Minuten wieder an und mit dem Netz verbunden.
-Auf dem Samsung selbst noch nicht getestet. Sollte One UI das blockieren,
-zeigt die Kachel einen Hinweis und öffnet das WLAN-Panel; Plan B wäre
-dann Shizuku (`svc wifi disable/enable` mit ADB-Rechten).
-
-Nachteil von targetSdk 28: Android zeigt beim Installieren evtl. eine
-Warnung, die App sei „für eine ältere Android-Version entwickelt“ – das
-ist hier gewollt und kann bestätigt werden.
+Auch das App-Symbol auf dem Startbildschirm löst die Pause aus, denn das
+Öffnen der App ist genau die Bedingung der Routine.
 
 ## Technik
 
-- `WlanPauseKachel` (TileService): Tippen startet/beendet die Pause.
-- `WlanPause`: schaltet WLAN, merkt sich das Ende in den SharedPreferences
-  und plant einen exakten Alarm (`setExactAndAllowWhileIdle`, greift auch
-  im Doze-Modus).
-- `PauseEndeReceiver`: Alarm bzw. „Jetzt wieder an“ → WLAN an.
-- `NeustartReceiver`: Nach Neustart/Update wird eine laufende Pause neu
-  geplant oder, falls schon vorbei, WLAN sofort wieder eingeschaltet.
+- `WlanPauseKachel` (TileService): Tippen öffnet `AusloeserActivity`, die
+  Kachel zeigt „WLAN aus“, solange WLAN aus ist.
+- `AusloeserActivity`: durchsichtiger Bildschirm mit einer kleinen Karte.
+  Sie wartet bis zu 4 s darauf, dass WLAN ausgeht (nur Lesen, Berechtigung
+  `ACCESS_WIFI_STATE`), zeigt das Ergebnis und schließt sich. Beim ersten
+  Start fragt sie per `requestAddTileService`, ob die Kachel hinzugefügt
+  werden soll.
+- `Meldung.kt`: welche Meldung wann, mit Unit-Test.
+- `targetSdk` 37, `minSdk` 34. Keine Play-Protect-Warnung mehr.
+
+Getestet am 2026-12-15 im Emulator (Android 17): Kachel öffnet den
+Auslöser, Meldung bei WLAN aus bzw. noch an, Schließen. Die
+Samsung-Routine selbst gibt es im Emulator nicht. Ob sie die 5 Minuten
+zuverlässig durchläuft, auch nachdem die App wieder zu ist, zeigt erst
+der Test am Handy.
+
+Frühere Version (bis v4): Die App schaltete WLAN selbst, mit
+`targetSdk 28` über `WifiManager.setWifiEnabled()`. Play Protect hat sie
+deshalb wegen veralteter Android-Version blockiert.
 
 ## Bauen
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest lintDebug assembleDebug
 ./gradlew installDebug        # aufs per USB verbundene Handy
 ```
 

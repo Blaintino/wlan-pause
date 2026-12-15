@@ -13,13 +13,11 @@ android {
 
     defaultConfig {
         applicationId = "de.blaintino.wlanpause"
-        minSdk = 33 // nur fürs eigene S26 Ultra; spart Abfragen alter Versionen
-        // Absichtlich 28 (Android 9): Ab targetSdk 29 ignoriert Android
-        // WifiManager.setWifiEnabled() für normale Apps – WLAN ließe sich dann
-        // nicht mehr per App aus- und wieder einschalten. Für Apps mit altem
-        // targetSdk ("Legacy-Apps") funktioniert es weiterhin. Da die App nur
-        // per APK installiert wird (kein Play Store), ist das unproblematisch.
-        targetSdk = 28
+        minSdk = 34 // nur fürs eigene S26 Ultra; spart Abfragen alter Versionen
+        // Aktuelle Zielversion: Die App schaltet WLAN nicht selbst (das dürfen
+        // normale Apps seit Android 10 nicht mehr), sondern dient nur als
+        // Auslöser für eine Samsung-Routine. Siehe README.
+        targetSdk = 37
         // Muss bei jedem Update steigen, sonst verweigert Android die Installation.
         // Im CI kommt sie aus der laufenden Build-Nummer.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
@@ -54,11 +52,6 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("release")
         }
-    }
-
-    lint {
-        // targetSdk 28 ist Absicht (s. o.), Play-Store-Regeln gelten hier nicht.
-        disable += setOf("ExpiredTargetSdkVersion", "OldTargetApi")
     }
 
     buildFeatures {

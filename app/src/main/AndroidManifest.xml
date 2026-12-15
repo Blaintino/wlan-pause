@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Nur lesen: um zu melden, ob die Routine das WLAN wirklich ausgeschaltet hat. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -12,16 +10,27 @@
         android:label="${appLabel}"
         android:supportsRtl="true"
         android:theme="@style/Theme.WlanPause">
+        <!--
+            Der Auslöser: Wird diese App geöffnet, startet die Samsung-Routine
+            ("Wenn App geöffnet wird"). Die Activity zeigt kurz eine Meldung und
+            schließt sich wieder. Sie ist auch das App-Symbol im Startbildschirm,
+            denn Samsungs App-Auswahl für Routinen zeigt nur startbare Apps.
+        -->
         <activity
-            android:name=".MainActivity"
-            android:exported="true">
+            android:name=".AusloeserActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.WlanPause.Ausloeser">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Die Kachel im Schnelleinstellungs-Bereich ("Control-Panel"). -->
+        <!-- Die Kachel in den Schnelleinstellungen: öffnet nur den Auslöser. -->
         <service
             android:name=".WlanPauseKachel"
             android:exported="true"
@@ -35,21 +44,6 @@
                 android:name="android.service.quicksettings.ACTIVE_TILE"
                 android:value="false" />
         </service>
-
-        <!-- Weckt nach Ablauf der Pause und schaltet WLAN wieder ein. -->
-        <receiver
-            android:name=".PauseEndeReceiver"
-            android:exported="false" />
-
-        <!-- Nach einem Neustart: laufende Pause fortsetzen bzw. WLAN wieder an. -->
-        <receiver
-            android:name=".NeustartReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
     </application>
 
 </manifest>

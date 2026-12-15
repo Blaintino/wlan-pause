@@ -1,3 +1,12 @@
 <resources>
     <style name="Theme.WlanPause" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Durchsichtig: Nur die kleine Meldungskarte ist zu sehen, keine ganze App. -->
+    <style name="Theme.WlanPause.Ausloeser" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Toast</item>
+    </style>
 </resources>
